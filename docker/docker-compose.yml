@@ -1,0 +1,47 @@
+version: "3.8"
+
+# OpenSOC-Legal local stack
+# Phase 1 target: Wazuh (or ELK) + TheHive running locally via Docker.
+# This is a starting skeleton — fill in Wazuh/TheHive images and volumes in Phase 1.
+
+services:
+  # --- SIEM ---
+  # wazuh.manager:
+  #   image: wazuh/wazuh-manager:4.x
+  #   ports:
+  #     - "55000:55000"
+  #   volumes:
+  #     - ./volumes/wazuh:/var/ossec/data
+
+  # --- Incident Management ---
+  # thehive:
+  #   image: strangebee/thehive:5
+  #   ports:
+  #     - "9000:9000"
+  #   depends_on:
+  #     - cassandra
+  #     - elasticsearch
+
+  # --- Backend API ---
+  backend:
+    build: ../backend
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    volumes:
+      - ../backend:/app
+
+  # --- Frontend ---
+  frontend:
+    build: ../frontend
+    ports:
+      - "3000:3000"
+    env_file:
+      - ../.env
+    volumes:
+      - ../frontend:/app
+
+networks:
+  default:
+    name: opensoc-legal

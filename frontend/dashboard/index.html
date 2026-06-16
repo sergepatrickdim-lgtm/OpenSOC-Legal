@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenSOC-Legal — Incident & Compliance Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0B0D10;
+    --bg-raised: #14171B;
+    --bg-card: #181B20;
+    --line: #262B31;
+    --text: #E8E9EA;
+    --text-dim: #8B9199;
+    --text-faint: #5A6068;
+    --amber: #D97B3F;
+    --amber-dim: #6B4226;
+    --steel: #5B7C99;
+    --steel-dim: #2C3D49;
+    --red: #B33A3A;
+    --red-dim: #4A2020;
+    --green: #5C8A6B;
+    --green-dim: #243329;
+    --mono: 'JetBrains Mono', monospace;
+    --serif: 'Source Serif 4', serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ---------- Header ---------- */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 24px;
+    margin-bottom: 36px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .header-left .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--amber);
+    margin-bottom: 8px;
+  }
+
+  .header-left h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 32px;
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  .header-left .sub {
+    font-family: var(--serif);
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-top: 6px;
+  }
+
+  .header-right {
+    display: flex;
+    gap: 28px;
+    font-size: 13px;
+  }
+
+  .stat { text-align: right; }
+  .stat .num {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .stat .label {
+    color: var(--text-faint);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 11px;
+  }
+  .stat.warn .num { color: var(--amber); }
+  .stat.crit .num { color: var(--red); }
+
+  /* ---------- Filter bar ---------- */
+  .filterbar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .filterbar button {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .filterbar button:hover { color: var(--text); border-color: var(--text-faint); }
+  .filterbar button.active {
+    color: var(--bg);
+    background: var(--text);
+    border-color: var(--text);
+  }
+  .filterbar button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  /* ---------- Incident cards ---------- */
+  .incident {
+    display: grid;
+    grid-template-columns: 5px 1fr;
+    background: var(--bg-card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+
+  .incident .rail { background: var(--steel); }
+  .incident[data-level="LOW"] .rail { background: var(--green); }
+  .incident[data-level="MEDIUM"] .rail { background: var(--steel); }
+  .incident[data-level="HIGH"] .rail { background: var(--amber); }
+  .incident[data-level="CRITICAL"] .rail { background: var(--red); }
+
+  .incident-body {
+    display: grid;
+    grid-template-columns: 1.1fr 1px 1fr;
+    gap: 0;
+  }
+
+  .tech-col, .legal-col {
+    padding: 22px 26px;
+  }
+
+  .divider { background: var(--line); }
+
+  /* Technical column (mono) */
+  .tech-col .top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+  }
+
+  .incident-type {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .risk-badge {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+  }
+  .incident[data-level="LOW"] .risk-badge { background: var(--green-dim); color: var(--green); }
+  .incident[data-level="MEDIUM"] .risk-badge { background: var(--steel-dim); color: var(--steel); }
+  .incident[data-level="HIGH"] .risk-badge { background: var(--amber-dim); color: var(--amber); }
+  .incident[data-level="CRITICAL"] .risk-badge { background: var(--red-dim); color: var(--red); }
+
+  .score-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .score-num {
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .score-max { color: var(--text-faint); font-size: 13px; }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 16px;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+  }
+  .meta-grid dt { color: var(--text-faint); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .meta-grid dd { margin: 2px 0 0 0; color: var(--text); }
+
+  .fp-note {
+    font-size: 12px;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  .fp-note.flagged { border-color: var(--amber-dim); color: var(--amber); background: rgba(217,123,63,0.06); }
+
+  .ai-summary {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px dashed var(--line);
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+  .ai-summary .ai-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-faint);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  /* Legal column (serif) */
+  .legal-col {
+    font-family: var(--serif);
+    background: var(--bg-raised);
+  }
+
+  .legal-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .legal-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .legal-dot.triggered { background: var(--red); box-shadow: 0 0 0 3px var(--red-dim); }
+  .legal-dot.clear { background: var(--green); box-shadow: 0 0 0 3px var(--green-dim); }
+
+  .legal-status .legal-title {
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .legal-block {
+    margin-bottom: 16px;
+  }
+  .legal-block .framework {
+    font-size: 11px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 4px;
+  }
+  .legal-block p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--text-dim);
+  }
+  .legal-block .deadline {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--amber);
+    margin-top: 6px;
+    display: inline-block;
+  }
+
+  .remediation {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+  .remediation .r-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-faint);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .r-priority {
+    font-family: var(--mono);
+    font-weight: 600;
+  }
+  .r-priority.IMMEDIATE { color: var(--red); }
+  .r-priority.HIGH { color: var(--amber); }
+  .r-priority.NORMAL { color: var(--steel); }
+  .r-priority.LOW { color: var(--green); }
+
+  .remediation ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+  .remediation li { margin-bottom: 4px; }
+  .remediation .approval-note {
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    font-style: normal;
+  }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 11.5px;
+    color: var(--text-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  @media (max-width: 760px) {
+    .incident-body { grid-template-columns: 1fr; }
+    .divider { display: none; }
+    .legal-col { border-top: 1px solid var(--line); }
+    .header { flex-direction: column; align-items: flex-start; }
+    .header-right { gap: 18px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="eyebrow">OpenSOC-Legal</div>
+      <h1>Incident &amp; Compliance Console</h1>
+      <div class="sub">Detection facts on the left. Legal consequence on the right.</div>
+    </div>
+    <div class="header-right">
+      <div class="stat"><div class="num" id="stat-total">—</div><div class="label">Incidents</div></div>
+      <div class="stat warn"><div class="num" id="stat-gdpr">—</div><div class="label">GDPR Triggered</div></div>
+      <div class="stat crit"><div class="num" id="stat-nis2">—</div><div class="label">NIS2 Triggered</div></div>
+    </div>
+  </div>
+
+  <div class="filterbar" id="filterbar">
+    <button data-filter="ALL" class="active">All</button>
+    <button data-filter="CRITICAL">Critical</button>
+    <button data-filter="HIGH">High</button>
+    <button data-filter="MEDIUM">Medium</button>
+    <button data-filter="LOW">Low</button>
+  </div>
+
+  <div id="incident-list"></div>
+
+  <footer>
+    <span>Risk scoring, GDPR Art. 33 and NIS2 assessments are rule-based and auditable — generated by legal_layer/.</span>
+    <span>AI summaries generated by Groq · Llama 3.3 70B — explanatory only, not a legal determination.</span>
+  </footer>
+
+</div>
+
+<script>
+const incidents = [
+  {
+    id: "INC-2026-0614-01",
+    type: "ssh_bruteforce",
+    label: "SSH Brute Force",
+    detected_at: "2026-06-16T14:56:39",
+    agent: "Lawyer-Internationl01",
+    source_ip: "127.0.0.1",
+    target_user: "root",
+    mitre: ["T1110", "T1110.001"],
+    wazuh_rule: "5763",
+    risk_score: 4,
+    risk_level: "LOW",
+    fp_confidence: 0,
+    fp_flagged: true,
+    gdpr_required: false,
+    gdpr_deadline: null,
+    gdpr_note: "No personal data (PII) involved — GDPR breach notification rules do not apply.",
+    nis2_required: false,
+    nis2_note: "No NIS2 in-scope sector identified for this incident.",
+    remediation_priority: "LOW",
+    remediation_actions: [
+      "Verify classification before acting — flagged as known internal test activity (simulator/).",
+      "If confirmed test traffic, close with no further action.",
+      "If real, block source IP and review sshd_config rate-limiting."
+    ],
+    ai_summary: "A brute-force attempt against root over SSH was detected from 127.0.0.1 — the local host itself, which strongly suggests internal test activity rather than an external attacker. Six failed attempts triggered Wazuh rule 5763. Recommended: confirm test classification before any remediation."
+  },
+  {
+    id: "INC-2026-0616-02",
+    type: "data_exfiltration",
+    label: "Data Exfiltration",
+    detected_at: "2026-06-16T15:30:33",
+    agent: "Lawyer-Internationl01",
+    source_ip: "external — 185.220.101.45 (simulated)",
+    target_user: "—",
+    mitre: ["T1041", "T1021.004"],
+    wazuh_rule: "—",
+    risk_score: 77,
+    risk_level: "CRITICAL",
+    fp_confidence: 90,
+    fp_flagged: false,
+    gdpr_required: true,
+    gdpr_deadline: "2026-06-19T15:30:33",
+    gdpr_note: "Personal data breach detected, affecting an estimated 5,000 records. Risk score 77/100 exceeds the notification threshold.",
+    nis2_required: true,
+    nis2_early: "2026-06-17T15:30:33",
+    nis2_deadline: "2026-06-19T15:30:33",
+    nis2_final: "2026-07-16T15:30:33",
+    nis2_note: "Significant incident in an NIS2 in-scope sector (digital infrastructure).",
+    remediation_priority: "IMMEDIATE",
+    remediation_actions: [
+      "Isolate the affected host from the network pending analyst confirmation.",
+      "Revoke and rotate any credentials used in the exfiltration path.",
+      "Preserve forensic evidence before any remediation alters system state.",
+      "Notify the Data Protection Officer immediately given PII involvement."
+    ],
+    ai_summary: "A confirmed data exfiltration event affecting approximately 5,000 records was detected, involving credential access and lateral movement. The breach poses a real risk to the affected individuals' rights and freedoms — both GDPR Article 33 and NIS2 notification obligations are triggered with hard deadlines."
+  }
+];
+
+function fmtDate(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+function renderIncident(inc) {
+  const fpNoteClass = inc.fp_flagged ? "fp-note flagged" : "fp-note";
+  const fpText = inc.fp_flagged
+    ? `Likely false positive (confidence ${inc.fp_confidence}/100) — score dampened accordingly.`
+    : `True-positive confidence: ${inc.fp_confidence}/100.`;
+
+  const gdprDot = inc.gdpr_required ? "triggered" : "clear";
+  const nis2Dot = inc.nis2_required ? "triggered" : "clear";
+
+  let nis2Extra = "";
+  if (inc.nis2_required) {
+    nis2Extra = `<span class="deadline">Early warning ${fmtDate(inc.nis2_early)} → Notification ${fmtDate(inc.nis2_deadline)} → Final report ${fmtDate(inc.nis2_final)}</span>`;
+  }
+
+  return `
+  <div class="incident" data-level="${inc.risk_level}">
+    <div class="rail"></div>
+    <div class="incident-body">
+      <div class="tech-col">
+        <div class="top-row">
+          <span class="incident-type">${inc.label}</span>
+          <span class="risk-badge">${inc.risk_level}</span>
+        </div>
+        <div class="score-row">
+          <span class="score-num">${inc.risk_score}</span>
+          <span class="score-max">/ 100 risk score</span>
+        </div>
+        <dl class="meta-grid">
+          <dt>Detected</dt><dd>${fmtDate(inc.detected_at)}</dd>
+          <dt>Host</dt><dd>${inc.agent}</dd>
+          <dt>Source</dt><dd>${inc.source_ip}</dd>
+          <dt>MITRE ATT&amp;CK</dt><dd>${inc.mitre.join(", ")}</dd>
+        </dl>
+        <div class="${fpNoteClass}">${fpText}</div>
+        <div class="ai-summary">
+          <span class="ai-label">AI Summary — Groq / Llama 3.3 70B</span>
+          ${inc.ai_summary}
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="legal-col">
+        <div class="legal-status">
+          <span class="legal-dot ${gdprDot}"></span>
+          <span class="legal-title">GDPR Art. 33</span>
+        </div>
+        <div class="legal-block">
+          <p>${inc.gdpr_note}</p>
+          ${inc.gdpr_required ? `<span class="deadline">Notify by ${fmtDate(inc.gdpr_deadline)}</span>` : ""}
+        </div>
+
+        <div class="legal-status">
+          <span class="legal-dot ${nis2Dot}"></span>
+          <span class="legal-title">NIS2 Directive</span>
+        </div>
+        <div class="legal-block">
+          <p>${inc.nis2_note}</p>
+          ${nis2Extra}
+        </div>
+
+        <div class="remediation">
+          <div class="r-label">
+            <span>Suggested remediation</span>
+            <span class="r-priority ${inc.remediation_priority}">${inc.remediation_priority}</span>
+          </div>
+          <ul>
+            ${inc.remediation_actions.map(a => `<li>${a}</li>`).join("")}
+          </ul>
+          <div class="approval-note">Suggestion only — requires human analyst approval before action.</div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function render(filter) {
+  const list = document.getElementById('incident-list');
+  const filtered = filter === "ALL" ? incidents : incidents.filter(i => i.risk_level === filter);
+  list.innerHTML = filtered.map(renderIncident).join("");
+}
+
+function updateStats() {
+  document.getElementById('stat-total').textContent = incidents.length;
+  document.getElementById('stat-gdpr').textContent = incidents.filter(i => i.gdpr_required).length;
+  document.getElementById('stat-nis2').textContent = incidents.filter(i => i.nis2_required).length;
+}
+
+document.getElementById('filterbar').addEventListener('click', (e) => {
+  if (e.target.tagName !== 'BUTTON') return;
+  document.querySelectorAll('#filterbar button').forEach(b => b.classList.remove('active'));
+  e.target.classList.add('active');
+  render(e.target.dataset.filter);
+});
+
+updateStats();
+render('ALL');
+</script>
+
+</body>
+</html>
